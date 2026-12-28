@@ -50,6 +50,8 @@ label.photo{width:120px;height:120px;font-size:40px;cursor:pointer;flex:none}
 .sheet{width:100%;max-width:320px;max-height:80dvh;overflow:auto;background:#2b1a12;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .row{display:flex;justify-content:space-between;gap:8px;background:#f3e8c6;color:#2b1a12;border-left:10px solid var(--c);border-radius:6px;padding:8px;font-size:14px}
 .sheet button{flex:none}
+.decks .card{width:56px;height:82px}
+.decks .card.back{padding:0;border:2px solid #fff;box-shadow:0 2px 5px #0008;background:url(/back.png?v=2) center/100% 100% no-repeat;color:#2b1a12;text-shadow:none;font-size:15px}
 </style>
 <main><div id="err" role="alert"></div><div id="app"></div></main>
 <script src="/socket.io/socket.io.js"></script>
@@ -121,7 +123,7 @@ function draw(){
   if(st.offline.length)h+=`<div class="hint">暫停中，等待 ${st.offline.map(esc).join('、')} 重新連線</div>`;
   h+=`<div class="board"><div class="top">${at('top').map(face).join('')}</div><div class="left">${at('left').map(face).join('')}</div><div class="right">${at('right').reverse().map(face).join('')}</div>
   <div class="table"><div class="t-top">${at('top').map(i=>pile(i)).join('')}</div><div class="t-left">${at('left').map(i=>pile(i)).join('')}</div>
-  <div class="t-mid"><div class="decks"><div class="card back">${st.deck}<br>牌堆</div>${st.discard?card(st.discard):'<div class="card">棄牌堆</div>'}</div>${d?`<small>⚔️ 爭奪 ${d.type}<br>已出 ${d.pile.length} 張</small>`:''}</div>
+  <div class="t-mid"><div class="decks"><div class="card back">${st.deck}</div>${st.discard?card(st.discard):'<div class="card">棄牌堆</div>'}</div>${d?`<small>⚔️ 爭奪 ${d.type}<br>已出 ${d.pile.length} 張</small>`:''}</div>
   <div class="t-right">${at('right').reverse().map(i=>pile(i,1)).join('')}</div><div class="t-bot">${pile(st.me)}</div></div><div class="bottom">${face(st.me)}</div></div>`;
   h+=`<div class="dock"><div class="hand">${st.hand.map(c=>card(c,true)).join('')}</div>`;
   if(st.phase==='roundEnd')h+=st.me===0?`<div class="acts">${btn('開始下一場',"s.emit('start')")}</div>`:'<div class="hint">等房主開始下一場</div>';
