@@ -2,7 +2,7 @@ const express=require('express'),app=express(),http=require('http').createServer
 app.use(express.static(__dirname+'/public'));
 // 面額與張數在這裡改
 const ASSETS=[['Cash',10000,10],['Piggy Bank',5000,10],['Bank Account',10000,10],['Coins',5000,10],['Stamps',10000,10],['Baseball Cards',5000,10],['Stocks',10000,10],['Jewels',15000,10],['Car',15000,10],['Home',20000,8]];
-const WILDS=[['Gold',50000,4],['Silver',25000,8]], GOAL=1000000, rooms={};
+const WILDS=[['Gold',50000,4],['Silver',25000,8]], GOAL=1000000, rooms=Object.create(null);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const deckNew=()=>{let id=0,d=[];for(const [list,wild] of [[ASSETS,false],[WILDS,true]])for(const [name,value,n] of list)for(let i=0;i<n;i++)d.push({id:id++,name,value,wild});return shuffle(d)};
 const limit=r=>r.players.length>=4?4:5;
@@ -72,7 +72,7 @@ function act(r,i,m){
     if(cards.length!==1||!t||(a.wild&&t.wild)||(!a.wild&&!t.wild&&a.name!==t.name))return'這張牌不能和棄牌堆配對';
     p.tower.push(stack([r.discard.pop(),take(p,a.id)]));r.log=p.name+' 配走了棄牌';
   }else if(m.type==='steal'){
-    const q=r.players[m.target];
+    const q=Number.isInteger(m.target)?r.players[m.target]:undefined;
     if(!p.tower.length)return'你要先有基礎資產才能搶';
     if(!q||q===p||q.tower.length<2)return'對方至少要有 2 疊才能搶';
     const type=top(q).type;
@@ -89,13 +89,13 @@ io.on('connection',s=>{
   let r,me;
   const enter=(room,p)=>{r=room;me=p;p.sid=s.id;p.online=true;s.emit('joined',{code:r.code,token:p.token});send(r)};
   const player=name=>({name:String(name||'玩家').slice(0,10),token:require('crypto').randomUUID(),total:0,hand:[],tower:[]});
-  s.on('create',name=>{if(r)return;let code;do code=String(1000+Math.random()*9000|0);while(rooms[code]);
+  s.on('create',name=>{if(r&&rooms[r.code]===r)return;let code;do code=String(1000+Math.random()*9000|0);while(rooms[code]);
     const p=player(name);rooms[code]={code,players:[p],phase:'lobby',dealer:-1,log:'等待玩家加入'};enter(rooms[code],p)});
-  s.on('join',m=>{if(r||!m)return;const room=rooms[m.code];
+  s.on('join',m=>{if((r&&rooms[r.code]===r)||!m)return;const room=rooms[m.code];
     if(!room)return s.emit('err','找不到這個房號');
     if(room.phase!=='lobby'||room.players.length>=6)return s.emit('err','房間已開始或人數已滿');
     const p=player(m.name);room.players.push(p);enter(room,p)});
-  s.on('rejoin',m=>{if(r||!m)return;const room=rooms[m.code],p=room&&room.players.find(x=>x.token===m.token);
+  s.on('rejoin',m=>{if((r&&rooms[r.code]===r)||!m)return;const room=rooms[m.code],p=room&&room.players.find(x=>x.token===m.token);
     p?enter(room,p):s.emit('gone')});
   s.on('start',()=>{if(!r||r.players[0]!==me)return;
     if(r.phase==='lobby')r.players=r.players.filter(p=>p.online);
