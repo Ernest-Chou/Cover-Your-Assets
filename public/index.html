@@ -42,32 +42,52 @@ h1{font-size:52px;letter-spacing:.3em;margin:0 0 20px;color:#ffc83d}h2{margin:0}
 .acts{display:flex;gap:6px}.acts button{flex:1;padding:10px 2px}
 .photo{width:160px;height:160px;border-radius:50%;background:#f3e8c6;color:#2b1a12;border:8px solid #ffc83d;display:grid;place-content:center;font-size:72px;font-weight:900}
 .no1{font-size:52px;font-weight:900;color:#ffc83d}
+.face img,.photo img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.face.small{display:inline-grid;width:32px;height:32px;margin:0 8px 0 0;vertical-align:middle}
+label.photo{width:120px;height:120px;font-size:40px;cursor:pointer;flex:none}
+.pile{cursor:pointer}.more{padding:2px 0;font-size:9px;border-radius:4px;width:100%}
+.modal{position:fixed;inset:0;background:#000b;z-index:9;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{width:100%;max-width:320px;max-height:80dvh;overflow:auto;background:#2b1a12;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
+.row{display:flex;justify-content:space-between;gap:8px;background:#f3e8c6;color:#2b1a12;border-left:10px solid var(--c);border-radius:6px;padding:8px;font-size:14px}
+.sheet button{flex:none}
 </style>
 <main><div id="err" role="alert"></div><div id="app"></div></main>
 <script src="/socket.io/socket.io.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-const s=io(),$=q=>document.querySelector(q),app=$('#app');let st,sel=[],last='',myName='';
+const s=io(),$=q=>document.querySelector(q),app=$('#app');let st,sel=[],last='',myName='',myPhoto='',photos={},view=null;
 const CARD={Cash:['💵','#7d8438'],'Piggy Bank':['🐷','#e58fb4'],'Bank Account':['🏦','#70478f'],Coins:['🪙','#a9582b'],Stamps:['📮','#e8742c'],'Baseball Cards':['⚾','#23949b'],Stocks:['📈','#2468b0'],Jewels:['💎','#c92f7d'],Car:['🚗','#c4282d'],Home:['🏠','#2e8a4a'],Gold:['🥇','#d59a12'],Silver:['🥈','#738087']};
 const info=n=>CARD[n]||['❔','#888'];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=n=>'$'+n.toLocaleString();
 const initial=n=>esc(Array.from(n)[0]||'?');
+const avatar=p=>photos[p.pid]?`<img src="${photos[p.pid]}" alt="">`:initial(p.name);
+const preview=()=>myPhoto?`<img src="${myPhoto}" alt="">`:'📷';
+function takePhoto(input){const f=input.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=128;
+    c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,128,128);
+    myPhoto=c.toDataURL('image/jpeg',.7);$('#pre').innerHTML=preview();URL.revokeObjectURL(img.src)};
+  img.onerror=()=>$('#err').textContent='這張照片讀不到，請換一張';
+  img.src=URL.createObjectURL(f)}
+function show(pid){view=pid;draw()}
+function detail(){const p=st.players.find(q=>q.pid===view);if(!p)return'';
+  return `<div class="modal" onclick="if(event.target===this)show(null)"><div class="sheet"><h2>${esc(p.name)} 的牌</h2>${p.tower.length?[...p.tower].reverse().map((t,i)=>`<div class="row" style="--c:${info(t.type)[1]}"><span>${info(t.type)[0]} ${t.type} ×${t.n}${i?'':'（最上層）'}</span><b>${money(t.value)}</b></div>`).join(''):'<p>還沒有資產</p>'}${btn('關閉','show(null)')}</div></div>`}
 const btn=(label,js,off,cls='')=>`<button class="${cls}" onclick="${js}" ${off?'disabled':''}>${label}</button>`;
 const saved=()=>{try{return JSON.parse(localStorage.getItem('tower'))}catch{return null}};
 const invited=(new URLSearchParams(location.search).get('room')||'').replace(/\D/g,'').slice(0,4);
 const page=h=>{app.innerHTML=`<div class="page">${h}</div>`};
-function home(){st=null;$('#err').textContent='';page(`<h1>資產塔</h1><h2>輸入名稱</h2><input id="name" maxlength="10" value="${esc(myName)}">${btn('開始遊戲','enterName()',0,'big')}`)}
+function home(){st=null;$('#err').textContent='';page(`<h1>資產塔</h1><h2>輸入名稱</h2><label class="photo" id="pre">${preview()}<input type="file" accept="image/*" capture="user" onchange="takePhoto(this)" hidden></label><div>點圓圈拍照（可不拍）</div><input id="name" maxlength="10" value="${esc(myName)}">${btn('開始遊戲','enterName()',0,'big')}`)}
 function enterName(){myName=$('#name').value.trim();if(!myName)return $('#err').textContent='請先輸入名稱';$('#err').textContent='';
-  if(invited){codePage();s.emit('join',{code:invited,name:myName})}else rolePage()}
-function rolePage(){page(`<h2>選擇身份</h2>${btn('房主',"s.emit('create',myName)",0,'big')}${btn('玩家','codePage()',0,'big')}`)}
-function codePage(){page(`<h2>輸入房號</h2><input id="code" inputmode="numeric" maxlength="4" value="${invited}" oninput="if(this.value.length===4)s.emit('join',{code:this.value,name:myName})">${btn('返回','rolePage()')}`)}
+  if(invited){codePage();s.emit('join',{code:invited,name:myName,photo:myPhoto})}else rolePage()}
+function rolePage(){page(`<h2>選擇身份</h2>${btn('房主',"s.emit('create',{name:myName,photo:myPhoto})",0,'big')}${btn('玩家','codePage()',0,'big')}`)}
+function codePage(){page(`<h2>輸入房號</h2><input id="code" inputmode="numeric" maxlength="4" value="${invited}" oninput="if(this.value.length===4)s.emit('join',{code:this.value,name:myName,photo:myPhoto})">${btn('返回','rolePage()')}`)}
 const link=()=>location.origin+location.pathname+'?room='+st.code;
 function copyLink(el){const no=()=>prompt('複製這個連結',link());navigator.clipboard?navigator.clipboard.writeText(link()).then(()=>el.textContent='已複製',no):no()}
 s.on('connect',()=>{const v=saved();if(v&&(!invited||v.code===invited))s.emit('rejoin',v);else if(!app.innerHTML)home()});
 s.on('disconnect',()=>{last='';$('#err').textContent='連線中斷，正在重連'});
 s.on('joined',d=>{$('#err').textContent='';try{localStorage.setItem('tower',JSON.stringify(d))}catch{}});
 s.on('gone',()=>{try{localStorage.removeItem('tower')}catch{}home()});
+s.on('photos',d=>{photos=d});
 s.on('err',m=>$('#err').textContent=m);
 s.on('state',d=>{const j=JSON.stringify(d);if(st&&j===last)return;last=j;st=d;sel=[];$('#err').textContent='';draw()});
 setInterval(()=>{if(st&&s.connected)s.emit('sync')},3000);
@@ -77,12 +97,12 @@ function go(type,target){s.emit('act',{type,target,ids:sel})}
 function card(c,click){const [icon,col]=info(c.name),tag=click?'button':'div';
   return `<${tag} class="card ${c.wild?'wild':''} ${click&&sel.includes(c.id)?'sel':''}" style="--c:${col}" ${click?`onclick="pick(${c.id})"`:''}><span>${c.name}</span><b>${icon}</b><span>${money(c.value)}</span></${tag}>`}
 function lobby(){
-  page(`<div></div><div id="qr"></div><h2>房號 ${st.code}</h2>${btn('複製邀請連結','copyLink(this)')}<div class="list">${st.players.map((p,i)=>`<p>玩家 ${i+1}　${esc(p.name)}${p.online?'':'（離線）'}</p>`).join('')}</div>${st.me===0?btn('開始遊戲',"s.emit('start')",st.players.length<2,'big start'):'<p class="start">等房主開始遊戲</p>'}`);
+  page(`<div></div><div id="qr"></div><h2>房號 ${st.code}</h2>${btn('複製邀請連結','copyLink(this)')}<div class="list">${st.players.map((p,i)=>`<p><span class="face small">${avatar(p)}</span>玩家 ${i+1}　${esc(p.name)}${p.online?'':'（離線）'}</p>`).join('')}</div>${st.me===0?btn('開始遊戲',"s.emit('start')",st.players.length<2,'big start'):'<p class="start">等房主開始遊戲</p>'}`);
   window.QRCode?new QRCode($('#qr'),{text:link(),width:150,height:150}):$('#qr').textContent='QR code 載入失敗';
 }
 function end(){
   const w=[...st.players].sort((a,b)=>b.total-a.total)[0];
-  page(`<h1 style="font-size:40px;letter-spacing:.1em">遊戲結束</h1><div class="photo">${initial(w.name)}</div><div class="no1">Number 1</div><h2>${esc(w.name)}　${money(w.total)}</h2>${st.me===0?btn('回首頁',"s.emit('close')",0,'big'):'<p>等房主關閉房間</p>'}`);
+  page(`<h1 style="font-size:40px;letter-spacing:.1em">遊戲結束</h1><div class="photo">${avatar(w)}</div><div class="no1">Number 1</div><h2>${esc(w.name)}　${money(w.total)}</h2>${st.me===0?btn('回首頁',"s.emit('close')",0,'big'):'<p>等房主關閉房間</p>'}`);
 }
 function draw(){
   if(st.phase==='lobby')return lobby();
@@ -94,9 +114,9 @@ function draw(){
   const sc=sel.length===1&&st.hand.find(c=>c.id===sel[0]);
   const face=i=>{const p=st.players[i],turn=d?d.who===i:st.phase==='play'&&st.turn===i,t=p.tower[p.tower.length-1];
     const can=mine&&i!==st.me&&sc&&st.players[st.me].tower.length&&p.tower.length>1&&(sc.wild||sc.name===t.type);
-    return `<div class="who ${turn?'turn':''}"><div class="face">${initial(p.name)}</div>${esc(p.name)}${p.online?'':'（離線）'}<br>${money(p.total)}${mine&&i!==st.me?`<br>${btn('搶',`go('steal',${i})`,!can,'rob')}`:''}</div>`};
+    return `<div class="who ${turn?'turn':''}"><div class="face">${avatar(p)}</div>${esc(p.name)}${p.online?'':'（離線）'}<br>${money(p.total)}${mine&&i!==st.me?`<br>${btn('搶',`go('steal',${i})`,!can,'rob')}`:''}</div>`};
   const pile=(i,rev)=>{const p=st.players[i],t=p.tower[p.tower.length-1];
-    return `<div class="pile ${rev?'rev':''}">${t?`<div class="mini" style="--c:${info(t.type)[1]}">${info(t.type)[0]}<br>×${t.n}</div><div class="bars">${p.tower.map(q=>`<span style="--c:${info(q.type)[1]}">${info(q.type)[0]}${q.n}</span>`).join('')}</div>`:''}</div>`};
+    return `<div class="pile ${rev?'rev':''}" onclick="show('${p.pid}')">${t?`<div class="mini" style="--c:${info(t.type)[1]}">${info(t.type)[0]}<br>×${t.n}</div><div class="bars">${p.tower.slice(-3).map(q=>`<span style="--c:${info(q.type)[1]}">${info(q.type)[0]}${q.n}</span>`).join('')}${p.tower.length>3?`<button class="more">更多+${p.tower.length-3}</button>`:''}</div>`:''}</div>`};
   let h=`<div class="bar"><span>房號 ${st.code}</span><span>${esc(st.log)}</span>${st.me===0&&st.offline.length?btn('關閉房間',"s.emit('close')"):''}</div>`;
   if(st.offline.length)h+=`<div class="hint">暫停中，等待 ${st.offline.map(esc).join('、')} 重新連線</div>`;
   h+=`<div class="board"><div class="top">${at('top').map(face).join('')}</div><div class="left">${at('left').map(face).join('')}</div><div class="right">${at('right').reverse().map(face).join('')}</div>
@@ -110,7 +130,7 @@ function draw(){
     h+=`<div class="hint">輪到你，選牌後出牌或按「搶」</div><div class="acts">${btn('打出一對',"go('pair')",!(sel.length===2&&ok(a,b)))}${btn('配對棄牌',"go('match')",!(sc&&t&&ok(sc,t)))}${btn('棄牌抽牌',"go('discard')",!sc)}</div>`;
   }else if(myDuel)h+=`<div class="hint">出同類或萬用卡，或按放棄</div><div class="acts">${btn('出牌',"go('card')",!sc)}${btn('放棄',"sel=[];go('pass')")}</div>`;
   else h+='<div class="hint">等待其他玩家</div>';
-  app.innerHTML=h+'</div>';
+  app.innerHTML=h+'</div>'+detail();
   $('.hand').scrollLeft=x;
 }
 </script></html>
