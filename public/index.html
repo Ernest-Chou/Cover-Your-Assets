@@ -51,10 +51,12 @@ button.card{opacity:1;transition:transform .15s}.card.sel{transform:translateY(-
 .card{box-shadow:0 3px 8px #0006}
 .card>span{background:var(--c);width:100%;border-radius:4px;text-align:center}
 .card small{align-self:flex-end}
+.invite{text-align:center;margin-top:12px}#qr{display:inline-block;background:#fff;padding:12px;border-radius:12px;min-height:24px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <main><h1>資產塔</h1><div id="err" role="alert"></div><div id="app"></div></main>
 <script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const s=io(),$=q=>document.querySelector(q),app=$('#app');let st,sel=[];
 const CARD={Cash:['現金','💵','#7ccf8a'],'Piggy Bank':['小豬撲滿','🐷','#ff9fbc'],'Bank Account':['銀行帳戶','🏦','#8ec5ff'],Coins:['錢幣','🪙','#e0b071'],Stamps:['郵票','📮','#ff8f80'],'Baseball Cards':['棒球卡','⚾','#c5d1e0'],Stocks:['股票','📈','#6fd6c8'],Jewels:['珠寶','💎','#c3a6ff'],Car:['汽車','🚗','#ffab5e'],Home:['房子','🏠','#d3e36b'],Gold:['金磚','🥇','#ffc83d'],Silver:['銀磚','🥈','#b9c2cc']};
@@ -63,8 +65,11 @@ const zh=t=>t.replace(/「(.+?)」/,(m,n)=>'「'+info(n)[0]+'」');
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=n=>'$'+n.toLocaleString();
 const saved=()=>{try{return JSON.parse(localStorage.getItem('tower'))}catch{return null}};
-function home(){st=null;app.innerHTML=`<div class="lobby"><input id="name" placeholder="暱稱" maxlength="10"><button onclick="s.emit('create',$('#name').value)">建立房間</button><input id="code" placeholder="房號" inputmode="numeric"><button onclick="s.emit('join',{code:$('#code').value.trim(),name:$('#name').value})">加入房間</button></div>`}
-s.on('connect',()=>saved()?s.emit('rejoin',saved()):home());
+const invited=(new URLSearchParams(location.search).get('room')||'').replace(/\D/g,'').slice(0,4);
+function home(){st=null;app.innerHTML=`<div class="lobby">${invited?`<b>加入房間 ${invited}</b>`:''}<input id="name" placeholder="暱稱" maxlength="10">${invited?'':`<button onclick="s.emit('create',$('#name').value)">建立房間</button>`}<input id="code" placeholder="房號" inputmode="numeric" value="${invited}" ${invited?'hidden':''}><button onclick="s.emit('join',{code:$('#code').value.trim(),name:$('#name').value})">加入房間</button>${invited?'<button onclick="location.href=location.pathname">改建立新房間</button>':''}</div>`}
+const link=()=>location.origin+location.pathname+'?room='+st.code;
+function copyLink(el){navigator.clipboard?.writeText(link()).then(()=>el.textContent='已複製',()=>prompt('複製這個連結',link()))??prompt('複製這個連結',link())}
+s.on('connect',()=>{const v=saved();v&&(!invited||v.code===invited)?s.emit('rejoin',v):home()});
 s.on('disconnect',()=>{$('#err').textContent='連線中斷，正在重連'});
 s.on('joined',d=>{$('#err').textContent='';try{localStorage.setItem('tower',JSON.stringify(d))}catch{}});
 s.on('gone',()=>{try{localStorage.removeItem('tower')}catch{}home()});
@@ -95,6 +100,7 @@ function draw(){
   if(host&&(st.phase==='lobby'||st.phase==='roundEnd'))h+=btn(st.phase==='lobby'?'開始遊戲':'開始下一場',"s.emit('start')");
   h+='</div>';
   if(st.offline.length&&st.phase!=='lobby')h+=`<p>暫停中，等待 ${st.offline.map(esc).join('、')} 重新連線</p>`;
+  if(st.phase==='lobby')h+=`<div class="invite"><div id="qr"></div><p>掃描 QR code 快速加入</p>${btn('複製邀請連結','copyLink(this)')}</div>`;
   h+='<div class="felt"><div class="center">';
   if(st.phase==='lobby')h+=`<b>房號 ${st.code}</b><br>等待玩家入座`;
   else{
@@ -110,6 +116,7 @@ function draw(){
     h+='</div></div>';
   }
   app.innerHTML=h;
+  const q=$('#qr');if(q)window.QRCode?new QRCode(q,{text:link(),width:160,height:160}):q.textContent='QR code 載入失敗';
   if($('.dock .hand'))$('.dock .hand').scrollLeft=x;
 }
 </script></html>
