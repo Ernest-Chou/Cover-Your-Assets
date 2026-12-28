@@ -24,7 +24,7 @@ function send(r){
   r.players.forEach((p,i)=>p.online&&io.to(p.sid).emit('state',{
     code:r.code,me:i,phase:r.phase,turn:r.turn,offline,log:r.log,hand:p.hand||[],
     deck:r.deck?r.deck.length:0,discard:r.discard?r.discard[r.discard.length-1]:null,
-    duel:r.duel&&{att:r.duel.att,def:r.duel.def,who:r.duel.who,type:r.duel.type},
+    duel:r.duel&&{att:r.duel.att,def:r.duel.def,who:r.duel.who,type:r.duel.type,pile:r.duel.pile},
     players:r.players.map(q=>({name:q.name,online:q.online,total:q.total,count:(q.hand||[]).length,
       tower:(q.tower||[]).map(s=>({type:s.type,n:s.cards.length,value:s.cards.reduce((t,c)=>t+c.value,0)}))}))
   }));
