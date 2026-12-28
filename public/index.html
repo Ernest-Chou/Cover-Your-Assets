@@ -1,46 +1,115 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>資產塔</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>資產塔</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-body{margin:0 auto;max-width:720px;padding:16px;font-family:"Noto Sans TC",sans-serif;background:#14483c;color:#fff}
-button,input{font:inherit;padding:8px 12px;margin:4px;border-radius:6px;border:0}
-button{background:#f2c14e;color:#222;cursor:pointer}
-.card{background:#fff;width:84px;height:112px;vertical-align:top}.card.sel{outline:4px solid #f2c14e;transform:translateY(-6px)}.card.wild{background:#ffe08a}
-.p{border-top:1px solid #ffffff44;padding:8px 0}.s{display:inline-block;background:#fff;color:#222;padding:4px 8px;margin:2px;border-radius:4px}
-#err{color:#ffb4a8;min-height:1.5em}
+:root{--bg:#1d2b53;--panel:#2a3b6b;--ink:#17203d;--paper:#fffaf0;--gold:#ffc83d;--coral:#ff7a66}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC",sans-serif;background:var(--bg);color:var(--paper)}
+main{max-width:960px;margin:auto;padding:12px}
+h1{font-weight:900;letter-spacing:.2em;margin:8px 0;color:var(--gold)}
+button,input{font:inherit;border:0;border-radius:10px;padding:10px 16px}
+button{background:var(--gold);color:var(--ink);font-weight:700;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #fff}
+#err{color:var(--coral);min-height:1.5em;font-weight:700}
+.lobby{display:grid;gap:10px;max-width:320px;margin:40px auto}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.table{display:flex;gap:20px;justify-content:center;align-items:center;flex-wrap:wrap;margin:12px 0;min-height:130px}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.p{background:var(--panel);border-radius:16px;padding:12px;border:3px solid transparent}
+.p.turn{border-color:var(--gold)}.p.me{grid-column:1/-1}
+.goal{height:8px;background:var(--ink);border-radius:4px;margin:6px 0;overflow:hidden}.goal i{display:block;height:100%;background:var(--gold)}
+.tower{display:flex;flex-direction:column-reverse;align-items:center;min-height:56px;justify-content:flex-start;margin-top:8px}
+.s{width:132px;padding:5px;margin-top:-3px;text-align:center;border-radius:7px;background:var(--c);color:var(--ink);border:2px solid var(--ink);font-size:14px;font-weight:700}
+.s:nth-child(even){width:104px;padding:9px 4px}
+.card{width:88px;height:124px;padding:6px;border-radius:12px;background:var(--paper);color:var(--ink);border:6px solid var(--c);display:inline-flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;flex:none}
+.card b{font-size:36px;line-height:1.2}
+.card.wild{background:linear-gradient(135deg,#fff,var(--c))}
+button.card{opacity:1;transition:transform .15s}.card.sel{transform:translateY(-12px);outline:4px solid #fff}
+.back{background:repeating-linear-gradient(45deg,var(--coral) 0 8px,#e85f4c 8px 16px);border-color:var(--paper);justify-content:center;color:#fff;font-size:22px}
+.dock{position:sticky;bottom:0;background:var(--ink);border-radius:18px 18px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));margin-top:12px}
+.hand{display:flex;gap:8px;overflow-x:auto;padding:16px 6px 8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.felt{position:relative;height:720px;margin:12px 0}
+.felt::before{content:"";position:absolute;inset:40px 22px;border-radius:999px;background:radial-gradient(#2f9e6e,#146045);border:14px solid #7a4a2b;box-shadow:0 0 0 4px #c8904f,inset 0 0 40px #0006}
+.seat{position:absolute;width:var(--w);transform:translate(-50%,-50%);text-align:center;font-size:12px;z-index:1}
+.plate{background:var(--ink);border:3px solid transparent;border-radius:12px;padding:4px}
+.turn .plate{border-color:var(--gold);box-shadow:0 0 14px var(--gold)}
+.backs{display:flex;justify-content:center;margin-bottom:-4px}.backs i{width:22px;height:30px;margin:0 -5px;border:2px solid #fff;border-radius:4px;background:var(--coral)}
+.pile{position:relative;height:84px}
+.pile .mini{position:absolute;left:50%;top:50%;translate:-50% -50%}.pile .mini:nth-child(even){rotate:90deg}
+.mini{width:48px;height:70px;border-radius:7px;background:var(--paper);border:4px solid var(--c);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:11px;box-shadow:0 2px 4px #0007}
+.mini b{font-size:22px}
+.chips span{display:inline-block;background:var(--c);color:var(--ink);border-radius:8px;padding:0 4px;margin:1px;font-weight:700}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:12px}
+.decks{display:flex;gap:8px;justify-content:center}
+.decks .card{width:var(--cw);height:calc(var(--cw)*1.45);font-size:11px;border-width:4px;padding:3px}
+.decks .card b{font-size:26px}
+.decks .back{box-shadow:3px 3px 0 #fff,6px 6px 0 var(--coral)}
+.duel{display:flex;justify-content:center;padding-left:20px;margin-top:6px}.duel .mini{margin-left:-20px}
+:root{--w:96px;--cw:54px}
+@media(min-width:700px){:root{--w:160px;--cw:92px}.felt::before{inset:60px 50px}}
+.card{box-shadow:0 3px 8px #0006}
+.card>span{background:var(--c);width:100%;border-radius:4px;text-align:center}
+.card small{align-self:flex-end}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<h1>資產塔</h1><div id="err"></div><div id="app"></div>
+<main><h1>資產塔</h1><div id="err" role="alert"></div><div id="app"></div></main>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const s=io(),$=q=>document.querySelector(q),app=$('#app');let st,sel=[];
+const CARD={Cash:['現金','💵','#7ccf8a'],'Piggy Bank':['小豬撲滿','🐷','#ff9fbc'],'Bank Account':['銀行帳戶','🏦','#8ec5ff'],Coins:['錢幣','🪙','#e0b071'],Stamps:['郵票','📮','#ff8f80'],'Baseball Cards':['棒球卡','⚾','#c5d1e0'],Stocks:['股票','📈','#6fd6c8'],Jewels:['珠寶','💎','#c3a6ff'],Car:['汽車','🚗','#ffab5e'],Home:['房子','🏠','#d3e36b'],Gold:['金磚','🥇','#ffc83d'],Silver:['銀磚','🥈','#b9c2cc']};
+const info=n=>CARD[n]||[n,'❔','#ccc'];
+const zh=t=>t.replace(/「(.+?)」/,(m,n)=>'「'+info(n)[0]+'」');
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=n=>'$'+n.toLocaleString();
 const saved=()=>{try{return JSON.parse(localStorage.getItem('tower'))}catch{return null}};
-function home(){st=null;app.innerHTML=`<input id="name" placeholder="暱稱" maxlength="10"><br><button onclick="s.emit('create',$('#name').value)">建立房間</button><br><input id="code" placeholder="房號" inputmode="numeric"><button onclick="s.emit('join',{code:$('#code').value.trim(),name:$('#name').value})">加入房間</button>`}
+function home(){st=null;app.innerHTML=`<div class="lobby"><input id="name" placeholder="暱稱" maxlength="10"><button onclick="s.emit('create',$('#name').value)">建立房間</button><input id="code" placeholder="房號" inputmode="numeric"><button onclick="s.emit('join',{code:$('#code').value.trim(),name:$('#name').value})">加入房間</button></div>`}
 s.on('connect',()=>saved()?s.emit('rejoin',saved()):home());
-s.on('disconnect',()=>{$('#err').textContent='連線中斷，正在重連';});
+s.on('disconnect',()=>{$('#err').textContent='連線中斷，正在重連'});
 s.on('joined',d=>{$('#err').textContent='';try{localStorage.setItem('tower',JSON.stringify(d))}catch{}});
 s.on('gone',()=>{try{localStorage.removeItem('tower')}catch{}home()});
 s.on('err',m=>$('#err').textContent=m);
 s.on('state',d=>{st=d;sel=[];$('#err').textContent='';draw()});
 function pick(id){sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id].slice(-2);draw()}
 function go(type,target){s.emit('act',{type,target,ids:sel})}
-const btn=(label,js)=>`<button onclick="${js}">${label}</button>`;
+const btn=(label,js,off)=>`<button onclick="${js}" ${off?'disabled':''}>${label}</button>`;
+function card(c,click){const [n,icon,col]=info(c.name),tag=click?'button':'div';
+  return `<${tag} class="card ${c.wild?'wild':''} ${click&&sel.includes(c.id)?'sel':''}" style="--c:${col}" ${click?`onclick="pick(${c.id})" aria-pressed="${sel.includes(c.id)}"`:''}><span>${n}</span><b>${icon}</b><small>${money(c.value)}</small></${tag}>`}
+const mini=(type,extra='')=>{const [n,icon,col]=info(type);return `<div class="mini" style="--c:${col}"><b>${icon}</b>${n}${extra}</div>`};
+function seat(p,i){
+  const n=st.players.length,a=Math.PI/2+((i-st.me+n)%n)*2*Math.PI/n,d=st.duel;
+  const turn=(st.phase==='play'&&st.turn===i)||(d&&d.who===i);
+  const pos=`left:calc(50% + ${Math.cos(a).toFixed(3)} * (50% - var(--w) / 2));top:calc(50% + ${Math.sin(a).toFixed(3)} * (50% - 90px))`;
+  let h=`<div class="seat ${turn?'turn':''}" style="${pos}"><div class="backs">${'<i></i>'.repeat(i===st.me?0:p.count)}</div><div class="plate"><b>${esc(p.name)}${i===st.me?'（你）':''}${p.online?'':'（離線）'}</b><br>${money(p.total)}<div class="goal"><i style="width:${Math.min(100,p.total/10000)}%"></i></div></div>`;
+  if(p.tower.length){
+    const top=p.tower[p.tower.length-1];
+    h+=`<div class="pile">${p.tower.map(t=>mini(t.type,' ×'+t.n)).join('')}</div><div class="chips">${p.tower.map(t=>`<span style="--c:${info(t.type)[2]};background:var(--c)" title="${money(t.value)}">${info(t.type)[1]}${t.n}</span>`).join('')}</div><div>頂疊 ${money(top.value)}</div>`;
+  }
+  if(st.phase==='play'&&st.turn===st.me&&i!==st.me&&p.tower.length>1&&st.players[st.me].tower.length)h+=btn('搶牌',`go('steal',${i})`,sel.length!==1);
+  return h+'</div>';
+}
 function draw(){
-  const host=st.me===0,mine=st.phase==='play'&&st.turn===st.me,d=st.duel;
-  let h=`<p>房號 <b>${st.code}</b>　${esc(st.log)}</p>`;
-  if(st.offline.length&&st.phase!=='lobby')h+=`<p>暫停中，等待 ${st.offline.map(esc).join('、')} 重新連線</p>`;
+  const host=st.me===0,mine=st.phase==='play'&&st.turn===st.me,d=st.duel,old=$('.hand'),x=old?old.scrollLeft:0;
+  let h=`<div class="bar"><span>房號 <b>${st.code}</b></span><span>${esc(zh(st.log))}</span>`;
   if(host&&(st.offline.length||st.phase==='over'))h+=btn('關閉房間',"s.emit('close')");
   if(host&&(st.phase==='lobby'||st.phase==='roundEnd'))h+=btn(st.phase==='lobby'?'開始遊戲':'開始下一場',"s.emit('start')");
-  if(st.discard!==undefined&&st.phase!=='lobby')h+=`<p>牌堆 ${st.deck} 張　棄牌堆頂：<b>${st.discard?st.discard.name:'無'}</b></p>`;
-  st.players.forEach((p,i)=>{
-    const turn=(st.phase==='play'&&st.turn===i)||(d&&d.who===i);
-    h+=`<div class="p">${turn?'▶ ':''}<b>${esc(p.name)}</b>${i===st.me?'（你）':''}${p.online?'':'（離線）'}　手牌 ${p.count}　累積 ${money(p.total)}<br>`;
-    h+=p.tower.map(t=>`<span class="s">${t.type} ×${t.n}<br>${money(t.value)}</span>`).join('');
-    if(mine&&i!==st.me&&p.tower.length>1&&st.players[st.me].tower.length)h+=btn('搶最上面那疊',`go('steal',${i})`);
-    h+='</div>';
-  });
-  h+='<div>'+st.hand.map(c=>`<button class="card ${c.wild?'wild':''} ${sel.includes(c.id)?'sel':''}" onclick="pick(${c.id})">${c.name}<br><small>${money(c.value)}</small></button>`).join('')+'</div>';
-  if(mine)h+=btn('打出一對',"go('pair')")+btn('配對棄牌',"go('match')")+btn('棄牌並抽牌',"go('discard')");
-  if(d&&d.who===st.me)h+=`<p>爭奪「${d.type}」中</p>`+btn('出牌',"go('card')")+btn('放棄',"sel=[];go('pass')");
+  h+='</div>';
+  if(st.offline.length&&st.phase!=='lobby')h+=`<p>暫停中，等待 ${st.offline.map(esc).join('、')} 重新連線</p>`;
+  h+='<div class="felt"><div class="center">';
+  if(st.phase==='lobby')h+=`<b>房號 ${st.code}</b><br>等待玩家入座`;
+  else{
+    h+=`<div class="decks"><div><div class="card back">${st.deck}</div>牌堆</div><div>${st.discard?card(st.discard):'<div class="card">空</div>'}<br>棄牌堆</div></div>`;
+    if(d)h+=`<b>⚔️ 爭奪${info(d.type)[0]}</b><div class="duel">${(d.pile||[]).map(c=>mini(c.name)).join('')}</div>`;
+  }
+  h+='</div>'+st.players.map(seat).join('')+'</div>';
+  if(st.hand.length){
+    h+='<div class="dock"><div class="hand">'+st.hand.map(c=>card(c,true)).join('')+'</div><div class="acts">';
+    if(mine)h+=btn('打出一對',"go('pair')",sel.length!==2)+btn('配對棄牌',"go('match')",sel.length!==1||!st.discard)+btn('棄牌並抽牌',"go('discard')",sel.length!==1);
+    else if(d&&d.who===st.me)h+=btn('出牌',"go('card')",sel.length!==1)+btn('放棄',"sel=[];go('pass')");
+    else h+='<span>等待其他玩家</span>';
+    h+='</div></div>';
+  }
   app.innerHTML=h;
+  if($('.dock .hand'))$('.dock .hand').scrollLeft=x;
 }
 </script></html>
