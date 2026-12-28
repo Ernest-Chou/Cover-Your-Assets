@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>資產塔</title>
+<style>
+body{margin:0 auto;max-width:720px;padding:16px;font-family:"Noto Sans TC",sans-serif;background:#14483c;color:#fff}
+button,input{font:inherit;padding:8px 12px;margin:4px;border-radius:6px;border:0}
+button{background:#f2c14e;color:#222;cursor:pointer}
+.card{background:#fff;width:84px;height:112px;vertical-align:top}.card.sel{outline:4px solid #f2c14e;transform:translateY(-6px)}.card.wild{background:#ffe08a}
+.p{border-top:1px solid #ffffff44;padding:8px 0}.s{display:inline-block;background:#fff;color:#222;padding:4px 8px;margin:2px;border-radius:4px}
+#err{color:#ffb4a8;min-height:1.5em}
+</style>
+<h1>資產塔</h1><div id="err"></div><div id="app"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const s=io(),$=q=>document.querySelector(q),app=$('#app');let st,sel=[];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=n=>'$'+n.toLocaleString();
+const saved=()=>{try{return JSON.parse(localStorage.getItem('tower'))}catch{return null}};
+function home(){st=null;app.innerHTML=`<input id="name" placeholder="暱稱" maxlength="10"><br><button onclick="s.emit('create',$('#name').value)">建立房間</button><br><input id="code" placeholder="房號" inputmode="numeric"><button onclick="s.emit('join',{code:$('#code').value.trim(),name:$('#name').value})">加入房間</button>`}
+s.on('connect',()=>saved()?s.emit('rejoin',saved()):home());
+s.on('disconnect',()=>{$('#err').textContent='連線中斷，正在重連';});
+s.on('joined',d=>{$('#err').textContent='';try{localStorage.setItem('tower',JSON.stringify(d))}catch{}});
+s.on('gone',()=>{try{localStorage.removeItem('tower')}catch{}home()});
+s.on('err',m=>$('#err').textContent=m);
+s.on('state',d=>{st=d;sel=[];$('#err').textContent='';draw()});
+function pick(id){sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id].slice(-2);draw()}
+function go(type,target){s.emit('act',{type,target,ids:sel})}
+const btn=(label,js)=>`<button onclick="${js}">${label}</button>`;
+function draw(){
+  const host=st.me===0,mine=st.phase==='play'&&st.turn===st.me,d=st.duel;
+  let h=`<p>房號 <b>${st.code}</b>　${esc(st.log)}</p>`;
+  if(st.offline.length&&st.phase!=='lobby')h+=`<p>暫停中，等待 ${st.offline.map(esc).join('、')} 重新連線</p>`;
+  if(host&&(st.offline.length||st.phase==='over'))h+=btn('關閉房間',"s.emit('close')");
+  if(host&&(st.phase==='lobby'||st.phase==='roundEnd'))h+=btn(st.phase==='lobby'?'開始遊戲':'開始下一場',"s.emit('start')");
+  if(st.discard!==undefined&&st.phase!=='lobby')h+=`<p>牌堆 ${st.deck} 張　棄牌堆頂：<b>${st.discard?st.discard.name:'無'}</b></p>`;
+  st.players.forEach((p,i)=>{
+    const turn=(st.phase==='play'&&st.turn===i)||(d&&d.who===i);
+    h+=`<div class="p">${turn?'▶ ':''}<b>${esc(p.name)}</b>${i===st.me?'（你）':''}${p.online?'':'（離線）'}　手牌 ${p.count}　累積 ${money(p.total)}<br>`;
+    h+=p.tower.map(t=>`<span class="s">${t.type} ×${t.n}<br>${money(t.value)}</span>`).join('');
+    if(mine&&i!==st.me&&p.tower.length>1&&st.players[st.me].tower.length)h+=btn('搶最上面那疊',`go('steal',${i})`);
+    h+='</div>';
+  });
+  h+='<div>'+st.hand.map(c=>`<button class="card ${c.wild?'wild':''} ${sel.includes(c.id)?'sel':''}" onclick="pick(${c.id})">${c.name}<br><small>${money(c.value)}</small></button>`).join('')+'</div>';
+  if(mine)h+=btn('打出一對',"go('pair')")+btn('配對棄牌',"go('match')")+btn('棄牌並抽牌',"go('discard')");
+  if(d&&d.who===st.me)h+=`<p>爭奪「${d.type}」中</p>`+btn('出牌',"go('card')")+btn('放棄',"sel=[];go('pass')");
+  app.innerHTML=h;
+}
+</script></html>
