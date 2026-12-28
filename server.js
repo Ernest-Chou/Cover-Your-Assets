@@ -104,6 +104,9 @@ io.on('connection',s=>{
     deal(r);send(r)});
   s.on('act',m=>{if(!r||!m)return;if(r.players.some(p=>!p.online))return s.emit('err','遊戲暫停中');
     const e=act(r,r.players.indexOf(me),m);e?s.emit('err',e):send(r)});
+  s.on('sync',()=>{if(!r||rooms[r.code]!==r)return;
+    if(me.sid!==s.id)return s.emit('err','這位玩家已在另一個視窗開啟，重新整理可切回這裡');
+    send(r)});
   s.on('close',()=>{if(!r||r.players[0]!==me)return;io.to(r.players.map(p=>p.sid)).emit('gone');delete rooms[r.code]});
   s.on('disconnect',()=>{if(r&&me.sid===s.id){me.online=false;send(r)}});
 });
