@@ -48,9 +48,8 @@ function finishDuel(r){
   r.log=r.players[winner].name+' 拿下了「'+s.type+'」資產疊';
   r.duel=null;r.phase='play';endTurn(r);
 }
-function advanceDuel(r){ // 換對方；沒有可出的牌就自動結束
+function advanceDuel(r){ // 換對方；有沒有牌都要自己按放棄（可以唬人）
   const d=r.duel;d.who=d.who===d.att?d.def:d.att;
-  if(!r.players[d.who].hand.some(c=>fits(c,d.type)))finishDuel(r);
 }
 function act(r,i,m){
   const p=r.players[i],ids=Array.isArray(m.ids)?[...new Set(m.ids)]:[];
