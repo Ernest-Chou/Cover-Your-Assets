@@ -25,7 +25,7 @@ function send(r){
     code:r.code,me:i,phase:r.phase,turn:r.turn,offline,log:r.log,hand:p.hand||[],
     deck:r.deck?r.deck.length:0,discard:r.discard?r.discard[r.discard.length-1]:null,
     duel:r.duel&&{att:r.duel.att,def:r.duel.def,who:r.duel.who,type:r.duel.type,pile:r.duel.pile},
-    players:r.players.map(q=>({name:q.name,online:q.online,total:q.total,count:(q.hand||[]).length,
+    players:r.players.map(q=>({pid:q.pid,name:q.name,online:q.online,total:q.total,count:(q.hand||[]).length,
       tower:(q.tower||[]).map(s=>({type:s.type,n:s.cards.length,value:s.cards.reduce((t,c)=>t+c.value,0)}))}))
   }));
 }
@@ -86,14 +86,16 @@ function act(r,i,m){
 }
 io.on('connection',s=>{
   let r,me;
-  const enter=(room,p)=>{r=room;me=p;p.sid=s.id;p.online=true;s.emit('joined',{code:r.code,token:p.token});send(r)};
-  const player=name=>({name:String(name||'玩家').slice(0,10),token:require('crypto').randomUUID(),total:0,hand:[],tower:[]});
-  s.on('create',name=>{if(r&&rooms[r.code]===r)return;let code;do code=String(1000+Math.random()*9000|0);while(rooms[code]);
-    const p=player(name);rooms[code]={code,players:[p],phase:'lobby',dealer:-1,log:'等待玩家加入'};enter(rooms[code],p)});
+  const enter=(room,p)=>{r=room;me=p;p.sid=s.id;p.online=true;s.emit('joined',{code:r.code,token:p.token});
+    io.to(r.players.map(q=>q.sid)).emit('photos',Object.fromEntries(r.players.map(q=>[q.pid,q.photo])));send(r)};
+  const player=(name,photo)=>({pid:require('crypto').randomUUID().slice(0,8),
+    photo:typeof photo==='string'&&photo.length<30000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(photo)?photo:'',name:String(name||'玩家').slice(0,10),token:require('crypto').randomUUID(),total:0,hand:[],tower:[]});
+  s.on('create',m=>{if(r&&rooms[r.code]===r)return;let code;do code=String(1000+Math.random()*9000|0);while(rooms[code]);
+    const p=player(m&&m.name,m&&m.photo);rooms[code]={code,players:[p],phase:'lobby',dealer:-1,log:'等待玩家加入'};enter(rooms[code],p)});
   s.on('join',m=>{if((r&&rooms[r.code]===r)||!m)return;const room=rooms[m.code];
     if(!room)return s.emit('err','找不到這個房號');
     if(room.phase!=='lobby'||room.players.length>=6)return s.emit('err','房間已開始或人數已滿');
-    const p=player(m.name);room.players.push(p);enter(room,p)});
+    const p=player(m.name,m.photo);room.players.push(p);enter(room,p)});
   s.on('rejoin',m=>{if((r&&rooms[r.code]===r)||!m)return;const room=rooms[m.code],p=room&&room.players.find(x=>x.token===m.token);
     p?enter(room,p):s.emit('gone')});
   s.on('start',()=>{if(!r||r.players[0]!==me)return;
