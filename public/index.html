@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>資產塔</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#1d2b53;--panel:#2a3b6b;--ink:#17203d;--paper:#fffaf0;--gold:#ffc83d;--coral:#ff7a66}
 *{box-sizing:border-box}
@@ -54,13 +54,35 @@ button.card{opacity:1;transition:transform .15s}.card.sel{transform:translateY(-
 .invite{text-align:center;margin-top:12px}#qr{display:inline-block;background:#fff;padding:12px;border-radius:12px;min-height:24px}
 .decks>div{display:flex;flex-direction:column;align-items:center;gap:8px}.decks br{display:none}.hint{width:100%;text-align:center;margin:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 復古鈔票風 */
+:root{--bg:#4a0f14;--ink:#2b1a12;--panel:#5e171c;--cream:#f3e8c6}
+body{background:#7c1e22 repeating-conic-gradient(#0000002b 0 25%,#ffffff0a 0 50%) 0 0/10px 10px}
+h1,.card,.mini,.plate b{font-family:"Noto Serif TC",serif}
+.felt::before{border-radius:24px;border:2px solid #f3e8c655;box-shadow:none;background:#00000018}
+.card{position:relative;background:var(--cream);color:var(--c);border:4px solid #fffdf6;box-shadow:inset 0 0 0 4px var(--c),inset 0 0 0 7px var(--ink),0 3px 8px #0008;justify-content:flex-end;gap:1px;padding:9px}
+.card i{position:absolute;top:8px;left:9px;font-size:9px;font-style:normal;color:var(--cream);background:var(--ink);padding:0 2px}
+.card i+i{left:auto;right:9px}
+.card>span{background:none;line-height:1.15;font-weight:900}
+.card small{align-self:center;font-size:12px;font-weight:900}
+.card b{font-size:34px}
+.card.wild{color:#fff;text-shadow:0 1px 2px #000a;background:repeating-conic-gradient(#ffffff38 0 8deg,#0000 0 16deg),var(--c)}
+.card.back{background:radial-gradient(#8fd45a,#147a35 75%);color:#ffe9a0;box-shadow:inset 0 0 0 3px #ffe9a0,3px 3px 0 #fffdf6,5px 5px 0 #147a35;justify-content:center}
+.card.back::before{content:"資產塔";font-size:13px;font-weight:900}
+.decks .card{padding:6px}
+.decks .card i{display:none}
+.decks .card b{font-size:22px}
+.decks .card small{font-size:10px}
+.mini{background:var(--cream);color:var(--c);border:3px solid #fffdf6;box-shadow:inset 0 0 0 3px var(--c),0 2px 4px #0008}
+.chips span{color:#fff}
+.back{font-size:22px}
 </style>
 <main><h1>資產塔</h1><div id="err" role="alert"></div><div id="app"></div></main>
 <script src="/socket.io/socket.io.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const s=io(),$=q=>document.querySelector(q),app=$('#app');let st,sel=[];
-const CARD={Cash:['現金','💵','#7ccf8a'],'Piggy Bank':['小豬撲滿','🐷','#ff9fbc'],'Bank Account':['銀行帳戶','🏦','#8ec5ff'],Coins:['錢幣','🪙','#e0b071'],Stamps:['郵票','📮','#ff8f80'],'Baseball Cards':['棒球卡','⚾','#c5d1e0'],Stocks:['股票','📈','#6fd6c8'],Jewels:['珠寶','💎','#c3a6ff'],Car:['汽車','🚗','#ffab5e'],Home:['房子','🏠','#d3e36b'],Gold:['金磚','🥇','#ffc83d'],Silver:['銀磚','🥈','#b9c2cc']};
+const CARD={Cash:['現金','💵','#7d8438'],'Piggy Bank':['小豬撲滿','🐷','#e58fb4'],'Bank Account':['銀行帳戶','🏦','#70478f'],Coins:['錢幣','🪙','#a9582b'],Stamps:['郵票','📮','#e8742c'],'Baseball Cards':['棒球卡','⚾','#23949b'],Stocks:['股票','📈','#2468b0'],Jewels:['珠寶','💎','#c92f7d'],Car:['汽車','🚗','#c4282d'],Home:['房子','🏠','#2e8a4a'],Gold:['金磚','🥇','#d59a12'],Silver:['銀磚','🥈','#738087']};
 const info=n=>CARD[n]||[n,'❔','#ccc'];
 const zh=t=>t.replace(/「(.+?)」/,(m,n)=>'「'+info(n)[0]+'」');
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -80,7 +102,7 @@ function pick(id){$('#err').textContent='';sel=sel.includes(id)?sel.filter(x=>x!
 function go(type,target){s.emit('act',{type,target,ids:sel})}
 const btn=(label,js,off)=>`<button onclick="${js}" ${off?'disabled':''}>${label}</button>`;
 function card(c,click){const [n,icon,col]=info(c.name),tag=click?'button':'div';
-  return `<${tag} class="card ${c.wild?'wild':''} ${click&&sel.includes(c.id)?'sel':''}" style="--c:${col}" ${click?`onclick="pick(${c.id})" aria-pressed="${sel.includes(c.id)}"`:''}><span>${n}</span><b>${icon}</b><small>${money(c.value)}</small></${tag}>`}
+  return `<${tag} class="card ${c.wild?'wild':''} ${click&&sel.includes(c.id)?'sel':''}" style="--c:${col}" ${click?`onclick="pick(${c.id})" aria-pressed="${sel.includes(c.id)}"`:''}><i>$${c.value/1000}K</i><i>$${c.value/1000}K</i><b>${icon}</b><span>${n}</span><small>${money(c.value)}</small></${tag}>`}
 const mini=(type,extra='')=>{const [n,icon,col]=info(type);return `<div class="mini" style="--c:${col}"><b>${icon}</b>${n}${extra}</div>`};
 function seat(p,i){
   const n=st.players.length,a=Math.PI/2+((i-st.me+n)%n)*2*Math.PI/n,d=st.duel;
@@ -91,7 +113,6 @@ function seat(p,i){
     const top=p.tower[p.tower.length-1];
     h+=`<div class="pile">${p.tower.map(t=>mini(t.type,' ×'+t.n)).join('')}</div><div class="chips">${p.tower.map(t=>`<span style="--c:${info(t.type)[2]};background:var(--c)" title="${money(t.value)}">${info(t.type)[1]}${t.n}</span>`).join('')}</div><div>頂疊 ${money(top.value)}</div>`;
   }
-  if(st.phase==='play'&&st.turn===st.me&&i!==st.me&&p.tower.length>1&&st.players[st.me].tower.length)h+=btn('搶牌',`go('steal',${i})`,sel.length!==1);
   return h+'</div>';
 }
 function draw(){
@@ -117,6 +138,14 @@ function draw(){
       const pair=sel.length===2&&ok(a,b),match=sel.length===1&&t&&ok(a,t);
       const tip=!sel.length?'點手牌選牌，再點一次取消':sel.length===2?(pair?'可以打出一對':a.wild&&b.wild?'兩張萬用卡不能配成一對':'種類不同，不能配成一對'):(match?'可以配對棄牌，或棄掉這張':'不能配對棄牌；可再選一張湊對，或棄掉這張');
       h+=`<p class="hint">${tip}</p>`+btn('打出一對',"go('pair')",!pair)+btn('配對棄牌',"go('match')",!match)+btn('棄牌並抽牌',"go('discard')",sel.length!==1);
+      const c=sel.length===1&&a;
+      h+='</div><div class="acts" style="margin-top:8px">';
+      st.players.forEach((p,i)=>{
+        if(i===st.me)return;
+        const top=p.tower[p.tower.length-1],name=esc(p.name);
+        const why=!st.players[st.me].tower.length?'你要先有資產疊':p.tower.length<2?'對方不到 2 疊':!c?'先選 1 張牌':!(c.wild||c.name===top.type)?`要${info(top.type)[0]}或萬用卡`:'';
+        h+=btn(`⚔️ 搶 ${name}${p.tower.length>1?` 的${info(top.type)[0]}`:''}${why?`<br><small>${why}</small>`:''}`,`go('steal',${i})`,!!why);
+      });
     }
     else if(d&&d.who===st.me)h+=btn('出牌',"go('card')",sel.length!==1)+btn('放棄',"sel=[];go('pass')");
     else h+='<span>等待其他玩家</span>';
