@@ -52,6 +52,7 @@ button.card{opacity:1;transition:transform .15s}.card.sel{transform:translateY(-
 .card>span{background:var(--c);width:100%;border-radius:4px;text-align:center}
 .card small{align-self:flex-end}
 .invite{text-align:center;margin-top:12px}#qr{display:inline-block;background:#fff;padding:12px;border-radius:12px;min-height:24px}
+.decks>div{display:flex;flex-direction:column;align-items:center;gap:8px}.decks br{display:none}.hint{width:100%;text-align:center;margin:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <main><h1>資產塔</h1><div id="err" role="alert"></div><div id="app"></div></main>
@@ -75,7 +76,7 @@ s.on('joined',d=>{$('#err').textContent='';try{localStorage.setItem('tower',JSON
 s.on('gone',()=>{try{localStorage.removeItem('tower')}catch{}home()});
 s.on('err',m=>$('#err').textContent=m);
 s.on('state',d=>{st=d;sel=[];$('#err').textContent='';draw()});
-function pick(id){sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id].slice(-2);draw()}
+function pick(id){$('#err').textContent='';sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id].slice(-2);draw()}
 function go(type,target){s.emit('act',{type,target,ids:sel})}
 const btn=(label,js,off)=>`<button onclick="${js}" ${off?'disabled':''}>${label}</button>`;
 function card(c,click){const [n,icon,col]=info(c.name),tag=click?'button':'div';
@@ -110,7 +111,13 @@ function draw(){
   h+='</div>'+st.players.map(seat).join('')+'</div>';
   if(st.hand.length){
     h+='<div class="dock"><div class="hand">'+st.hand.map(c=>card(c,true)).join('')+'</div><div class="acts">';
-    if(mine)h+=btn('打出一對',"go('pair')",sel.length!==2)+btn('配對棄牌',"go('match')",sel.length!==1||!st.discard)+btn('棄牌並抽牌',"go('discard')",sel.length!==1);
+    if(mine){
+      const [a,b]=sel.map(id=>st.hand.find(c=>c.id===id)),t=st.discard;
+      const ok=(x,y)=>x.wild?!y.wild:y.wild||x.name===y.name;
+      const pair=sel.length===2&&ok(a,b),match=sel.length===1&&t&&ok(a,t);
+      const tip=!sel.length?'點手牌選牌，再點一次取消':sel.length===2?(pair?'可以打出一對':a.wild&&b.wild?'兩張萬用卡不能配成一對':'種類不同，不能配成一對'):(match?'可以配對棄牌，或棄掉這張':'不能配對棄牌；可再選一張湊對，或棄掉這張');
+      h+=`<p class="hint">${tip}</p>`+btn('打出一對',"go('pair')",!pair)+btn('配對棄牌',"go('match')",!match)+btn('棄牌並抽牌',"go('discard')",sel.length!==1);
+    }
     else if(d&&d.who===st.me)h+=btn('出牌',"go('card')",sel.length!==1)+btn('放棄',"sel=[];go('pass')");
     else h+='<span>等待其他玩家</span>';
     h+='</div></div>';
